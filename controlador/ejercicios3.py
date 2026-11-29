@@ -13,9 +13,11 @@ random.seed(seed)
 np.random.seed(seed)
 
 class Ejercicios3:
+    def __init__(self):
+        self.df_gold = F.delta_read("modelo/data/lake/gold")
+
     def Ejercicio1(self):
-        df_gold = F.delta_read("modelo/data/lake/gold")
-        df_bbva = F.filtrar_dataset(df_gold, "Ticker", "BBVA.MC")
+        df_bbva = F.filtrar_dataset(self.df_gold, "Ticker", "BBVA.MC")
         df_bbva = F.seleccionar_columnas(df_bbva, "Fecha", "Ticker", "Open", "Close")
         df_bbva = F.particion_unica_ordenada(df_bbva, "Fecha") # para que está igual ordenada y particionada que en el ejercicio 4
 
@@ -39,8 +41,7 @@ class Ejercicios3:
 
     def Ejercicio2(self):
         # leemos y filtramos el dataframe como en el ejercicio 1
-        df_gold = F.delta_read("modelo/data/lake/gold")
-        df_bbva = F.filtrar_dataset(df_gold, "Ticker", "BBVA.MC")
+        df_bbva = F.filtrar_dataset(self.df_gold, "Ticker", "BBVA.MC")
         df_bbva = F.seleccionar_columnas(df_bbva, "Fecha", "Ticker", "Open", "Close")
 
         # configurar experimento en MLflow para agrupar todas las pruebas de Hyperopt
@@ -73,8 +74,7 @@ class Ejercicios3:
 
     def Ejercicio4(self):
         # preparamos las features con su clave (Ticker, Fecha) y las columnas del Ej1
-        df_gold = F.delta_read("modelo/data/lake/gold")
-        df_bbva = F.filtrar_dataset(df_gold, "Ticker", "BBVA.MC")
+        df_bbva = F.filtrar_dataset(self.df_gold, "Ticker", "BBVA.MC")
         df_bbva = F.seleccionar_columnas(df_bbva, "Fecha", "Ticker", "Open", "Close")
 
         # guardamos la versión 1 de las features
@@ -92,8 +92,6 @@ class Ejercicios3:
         )
 
         return resultado_v1
-        # comprobación de que obtenemos el mismo resultado que en el Ej1
-        print(f"\nSilhouette obtenida con features v1: {resultado_v1['silhouette']:.4f}\n")
 
         # Guardar las features con un número de versión favorece la reproducibilidad ya que , aunque en el futuro
         # se modifiquen las transformaciones o los datos de origen, siempre podamos recuperar el mismo conjunto
@@ -106,8 +104,7 @@ class Ejercicios3:
     def Ejercicio5(self):
 
         # filtramos otra empresa de la capa gold
-        df_gold = F.delta_read("modelo/data/lake/gold")
-        df_santander = F.filtrar_dataset(df_gold, "Ticker", "SAN.MC")
+        df_santander = F.filtrar_dataset(self.df_gold, "Ticker", "SAN.MC")
         df_santander = F.seleccionar_columnas(df_santander, "Fecha", "Ticker", "Open", "Close")
 
         # configuramos un experimento distinto para separar los datos de SAN de los de BBVA
@@ -133,4 +130,26 @@ class Ejercicios3:
         # diferentes (como BBVA frente a SAN). De este modo, cada experimento actúa como un
         # contenedor aislado donde se optimiza el mejor 'k' para esa empresa concreta, y después
         # se puede comparar de forma limpia qué configuración funciona mejor en cada empresa.
-    
+
+    def Ejercicio6(self):
+        df_gold = self.df_gold
+        columnas_corr = ["Open", "High", "Low", "Close", "Volume", "Return", "RangeLow", "RangeOpen", "Sentimiento"]
+        df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
+        df_gold = F.añadir_columna(df_gold, "RangeLow", (F.col("High") - F.col("Low")) / F.col("Low"))
+        df_gold = F.añadir_columna(df_gold, "RangeOpen", (F.col("High") - F.col("Low")) / F.col("Open"))
+
+        return ML.crear_matriz_corr(self.df_gold, columnas_corr)
+
+    def Ejercicio7(self):
+        df_gold = self.df_gold
+        df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
+        return ML.correlacion(df_gold, "Sentimiento", "Return")
+
+    def Ejercicio8(self):
+        df_gold = self.df_gold
+        df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
+        df_gold = F.añadir_columna(df_gold, "Mes", F.cambiar_fecha_mes("Fecha"))
+
+        df_sector_mes = F.agrupar_y_promediar(df_gold, ["Sector", "Mes"], mapeo_medias={"Return": "RetMedioMes","Sentimiento": "SentMedioMes"})
+        correlacion = ML.correlacion(df_sector_mes, "RetMedioMes", "SentMedioMes")
+        return correlacion

@@ -4,11 +4,14 @@ from pyspark.ml import Pipeline
 from pyspark.ml.feature import VectorAssembler
 from pyspark.ml.clustering import KMeans
 from pyspark.ml.evaluation import ClusteringEvaluator
+from pyspark.ml.stat import Correlation 
 from hyperopt import fmin, tpe, hp, Trials, STATUS_OK
 import os
 import numpy as np
 import pandas as pd
 from modelo.Base_datos.funciones_parquet import Funciones
+from sklearn.cluster import DBSCAN
+from pyspark.ml.clustering import GaussianMixture
 
 F = Funciones()
 
@@ -230,3 +233,21 @@ class FuncionesML:
             print(f"Parámetros  : {params_run}")
             print(f"{etiqueta_metrica:<12}: {mejor_run[col_metrica]:.4f}")
             print("-" * 80)
+
+    def crear_matriz_corr(self, df, columnas: list):
+        """Devuelve la matriz y un dataframe de Pandas de la correlación de Pearson entre las columnas pasadas."""
+        cols = columnas
+        vec = VectorAssembler(inputCols=cols, outputCol="features").transform(df)
+        matriz = Correlation.corr(vec, "features").head()[0]
+        matriz_np = matriz.toArray()
+
+        # Devolvemos tanto el array de numpy como un DataFrame de pandas etiquetado para verlo claro
+        df_matriz = pd.DataFrame(matriz_np, index=cols, columns=cols)
+        return matriz_np, df_matriz
+
+    def correlacion(self, df, col1:str, col2: str):
+        """Devuelve la correlación entre dos columnas de un dataframe."""
+        return df.stat.corr(col1, col2) 
+
+    
+

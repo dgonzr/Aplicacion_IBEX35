@@ -246,8 +246,21 @@ class Funciones:
         return df.select(*columnas)
 
     def convertir_a_columna(self, valor):
-        """Convierte un valor a una columna."""
+        """Convierte un valor literal a una columna."""
         return lit(valor)
 
     def añadir_columna(self, df, nombre_columna: str, columna):
         return df.withColumn(nombre_columna, columna)
+
+    def col(self, nombrecolumna:str):
+        """Devuelve un objeto columna basado en el nombre de la misma"""
+        return col(nombrecolumna)
+
+    def cambiar_fecha_mes(self, columna_fecha:str):
+        """Cambia el formato de una fecha a yyyy-MM"""
+        return date_format(col(columna_fecha), "yyyy-MM")
+
+    def agrupar_y_promediar(self, df, columnas: list, mapeo_medias: dict):
+        """Agrupa por las columnas indicadas y calcula la media de las columnas especificadas."""
+        expresiones = [avg(col_orig).alias(col_dest) for col_orig, col_dest in mapeo_medias.items()]
+        return df.groupBy(*columnas).agg(*expresiones)
