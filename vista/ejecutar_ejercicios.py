@@ -92,6 +92,12 @@ class Practica:
         # correlacion = self.entrega3.Ejercicio7()
         # print(f"La correlación entre Sentimiento y Return es: {correlacion}.\n")
 
-        print("Ejercicio 8 práctica 3\n")
-        correlacion = self.entrega3.Ejercicio8()
-        print(f"La correlación entre RetMedioMes y SentMedioMes es: {correlacion}.\n")
+        # print("Ejercicio 8 práctica 3\n")
+        # correlacion = self.entrega3.Ejercicio8()
+        # print(f"La correlación entre RetMedioMes y SentMedioMes es: {correlacion}.\n")
+
+        print("Ejercicio 9 práctica 3\n")
+        print("Elijo las columnas RangeOpen, Return, Volume y Sentimiento que no son redundantes entre sí para hacer una agrupación" \
+        " de días volátiles frente a días tranquilos")
+        dic = self.entrega3.Ejercicio9()
+        print(dic)

@@ -26,7 +26,7 @@ class Ejercicios3:
 
         # entrenar sin Hyperopt utilizando k = 3 (días de subida, bajada y neutros)
         k = 3
-        resultado = ML.entrenar_evaluar_kmeans(
+        resultado = ML.entrenar_evaluar_clustering(
             df = df_bbva,
             feature_cols = ["Open", "Close"],
             k = k,
@@ -48,7 +48,7 @@ class Ejercicios3:
         ML.configurar_mlflow("Ej2_Hyperopt_BBVA")
 
         # ejecutar búsqueda con Hyperopt (k en [2, 6]), usando Silhouette con distancia coseno
-        resultado_opt = ML.optimizar_kmeans_hyperopt(
+        resultado_opt = ML.optimizar_clustering_hyperopt(
             df = df_bbva,
             feature_cols = ["Open", "Close"],
             k_min = 2,
@@ -84,7 +84,7 @@ class Ejercicios3:
         df_v1 = ML.recuperar_features(1)
 
         ML.configurar_mlflow("Ej4_FeatureStore_BBVA")
-        resultado_v1 = ML.entrenar_evaluar_kmeans(
+        resultado_v1 = ML.entrenar_evaluar_clustering(
             df=df_v1,
             feature_cols=["Open", "Close"],
             k=3,
@@ -111,7 +111,7 @@ class Ejercicios3:
         ML.configurar_mlflow("Ej5_Hyperopt_SAN")
 
         # repetimos la búsqueda con Hyperopt + MLflow sobre el nuevo conjunto de datos
-        ML.optimizar_kmeans_hyperopt(
+        ML.optimizar_clustering_hyperopt(
             df=df_santander,
             feature_cols=["Open", "Close"],
             k_min=2,
@@ -153,3 +153,31 @@ class Ejercicios3:
         df_sector_mes = F.agrupar_y_promediar(df_gold, ["Sector", "Mes"], mapeo_medias={"Return": "RetMedioMes","Sentimiento": "SentMedioMes"})
         correlacion = ML.correlacion(df_sector_mes, "RetMedioMes", "SentMedioMes")
         return correlacion
+
+    def Ejercicio9(self):
+        df_gold = self.df_gold
+        df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
+        df_gold = F.añadir_columna(df_gold, "RangeOpen", (F.col("High") - F.col("Low")) / F.col("Open"))
+        columnas_interes = ["Volume", "Return", "RangeOpen", "Sentimiento"]
+        k_posibles = [2, 3, 4]
+
+        df_escalado = ML.escalar_features(df_gold, feature_cols=columnas_interes, output_col="features")
+
+        for algoritmo in ["KMeans", "GaussianMixture"]:
+            exp_name = f"Ej9_{algoritmo}_Escalado"
+            ML.configurar_mlflow(exp_name)
+            dic = {}
+            res = ML.optimizar_clustering_hyperopt(
+                df=df_escalado,
+                feature_cols=["features"],
+                k_min=2,
+                k_max=4,
+                max_evals=5,
+                seed=42,
+                medida_distancia="cosine",
+                tags_extra={"ejercicio": "Ej9", "escalado": "StandardScaler"},
+                algoritmo=algoritmo
+            )
+            dic[f"Mejor k para {algoritmo}"] = f"{res['mejor_k']}"
+            ML.obtener_e_imprimir_runs(exp_name)
+            return dic
