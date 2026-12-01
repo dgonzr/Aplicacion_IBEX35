@@ -12,6 +12,8 @@ import pandas as pd
 from modelo.Base_datos.funciones_parquet import Funciones
 from sklearn.cluster import DBSCAN
 from pyspark.ml.clustering import GaussianMixture
+from sklearn.metrics import davies_bouldin_score
+from pyspark.ml.functions import vector_to_array
 
 F = Funciones()
 
@@ -26,44 +28,54 @@ class FuncionesML:
 
     def crear_pipeline(self, feature_cols: list, k: int, seed: int = 42, algoritmo: str = "KMeans") -> Pipeline:
         """Construye un Pipeline con VectorAssembler y el KMeans o GaussianMixture."""
-        assembler = VectorAssembler(inputCols = feature_cols, outputCol = "features")
+        assembler = VectorAssembler(inputCols = feature_cols, outputCol = "clustering_features")
         if algoritmo == "KMeans":
-            estimador = KMeans(featuresCol = "features", predictionCol = "prediction", k = k, seed = seed)
+            estimador = KMeans(featuresCol = "clustering_features", predictionCol = "prediction", k = k, seed = seed)
         elif algoritmo == "GaussianMixture":
-            estimador = GaussianMixture(featuresCol="features", predictionCol="prediction", k=k, seed=seed)
+            estimador = GaussianMixture(featuresCol="clustering_features", predictionCol="prediction", k=k, seed=seed, maxIter=100, tol=1e-4)
         else:
             raise ValueError("Algoritmo no compatible")
         
         return Pipeline(stages = [assembler, estimador])
 
-    def entrenar_evaluar_clustering(self, df, feature_cols: list, k: int = 3, seed: int = 42, algoritmo: str = "KMeans", medida_distancia: str = "squaredEuclidean", tags_extra: dict = None):
+    def calcular_davies_bouldin(self, predicciones) -> float:
+        """Calcula el índice Davies-Bouldin (menor valor = mejor separación entre clústeres)."""
+        filas = predicciones.select("clustering_features", "prediction").collect()
+        X = np.array([row["clustering_features"].toArray() for row in filas])
+        labels = np.array([row["prediction"] for row in filas])
+
+        if len(set(labels)) < 2:
+            return 999.0
+        return float(davies_bouldin_score(X, labels))
+
+    def entrenar_evaluar_clustering(self, df, feature_cols: list, k: int = 3, seed: int = 42, algoritmo: str = "KMeans", metrica: str = "silhouette", medida_distancia: str = "squaredEuclidean", tags_extra: dict = None):
         """Entrena y evalúa un Pipeline reutilizando crear_pipeline y registra la run en MLflow."""
         with mlflow.start_run(run_name=f"{algoritmo}_k{k}") as run:
             pipeline = self.crear_pipeline(feature_cols ,k, seed, algoritmo)
             modelo = pipeline.fit(df)
             predicciones = modelo.transform(df)
 
-            evaluator = ClusteringEvaluator(
-                featuresCol="features",
-                predictionCol="prediction",
-                metricName="silhouette",
-                distanceMeasure=medida_distancia
-            )
-            score = float(evaluator.evaluate(predicciones))
+            if metrica == "silhouette":
+                evaluator = ClusteringEvaluator(
+                    featuresCol="clustering_features",
+                    predictionCol="prediction",
+                    metricName="silhouette",
+                    distanceMeasure=medida_distancia
+                )
+                score = float(evaluator.evaluate(predicciones))
+            elif metrica == "davies_bouldin":
+                score = self.calcular_davies_bouldin(predicciones)
+            else:
+                raise ValueError(f"Métrica no soportada: {metrica}")
 
             mlflow.log_param("algoritmo", algoritmo)
             mlflow.log_param("k", k)
             mlflow.log_param("seed", seed)
-            mlflow.log_param("medida_distancia", medida_distancia)
-            mlflow.log_metric("silhouette", score)
+            mlflow.log_param("metrica", metrica)
+            if metrica == "silhouette":
+                mlflow.log_param("medida_distancia", medida_distancia)
 
-            # Métrica interna adicional propia de cada modelo
-            etapa_modelo = modelo.stages[-1]
-            if algoritmo == "KMeans":
-                mlflow.log_metric("training_cost", float(etapa_modelo.summary.trainingCost))
-            elif algoritmo == "GaussianMixture":
-                mlflow.log_metric("log_likelihood", float(etapa_modelo.summary.logLikelihood))
-
+            mlflow.log_metric(metrica, score)
             if tags_extra:
                 mlflow.set_tags(tags_extra)
 
@@ -73,18 +85,21 @@ class FuncionesML:
                 "run_id": run.info.run_id,
                 "algoritmo": algoritmo,
                 "k": k,
-                "silhouette": score,
+                "metrica": metrica, 
+                "score": score,                 
+                "silhouette": score if metrica == "silhouette" else None,
                 "modelo": modelo,
                 "predicciones": predicciones
             }
         
 
-    def optimizar_clustering_hyperopt(self, df, feature_cols: list, k_min: int = 2, k_max: int = 6, max_evals: int = 8, seed: int = 42, medida_distancia: str = "cosine", tags_extra: dict = None, algoritmo: str = "KMeans"):
+    def optimizar_clustering_hyperopt(self, df, feature_cols: list, metrica: str = "silhouette", k_min: int = 2, k_max: int = 6, max_evals: int = 8, seed: int = 42, medida_distancia: str = "cosine", tags_extra: dict = None, algoritmo: str = "KMeans"):
         """Busca automáticamente el mejor k con Hyperopt para KMeans o GaussianMixture y registra en MLflow."""
         # Espacio de búsqueda: enteros entre k_min y k_max
         space = {
             "k": hp.quniform("k", k_min, k_max, 1)
         }
+        minimizar = (metrica == "davies_bouldin") # decide si la métrica maximiza o minimiza
 
         def objective(params):
             k = int(params["k"])
@@ -94,13 +109,12 @@ class FuncionesML:
                 k=k,
                 seed=seed,
                 algoritmo=algoritmo,
+                metrica=metrica,
                 medida_distancia=medida_distancia,
                 tags_extra=tags_extra
             )
-            return {
-                "loss": -resultado["silhouette"],
-                "status": STATUS_OK
-            }
+            loss = resultado["score"] if minimizar else -resultado["score"]
+            return {"loss": loss, "status": STATUS_OK}
 
         trials = Trials()
 
@@ -260,8 +274,15 @@ class FuncionesML:
             withMean=True,
             withStd=True
         )
-        modelo_scaler = scaler.fit(df_vec)
-        return modelo_scaler.transform(df_vec).drop("raw_features")
+        df_scaled = scaler.fit(df_vec).transform(df_vec)
+
+        # Convertimos el vector escalado de nuevo a columnas numéricas individuales
+        df_out = df_scaled.withColumn("_arr", vector_to_array("scaled_vec"))
+        cols_escaladas = [f"{c}_esc" for c in feature_cols]
+        for i, col_esc in enumerate(cols_escaladas):
+            df_out = df_out.withColumn(col_esc, F.col("_arr")[i])
+
+        return df_out.drop("raw_features", "scaled_vec", "_arr"), cols_escaladas
 
 
     

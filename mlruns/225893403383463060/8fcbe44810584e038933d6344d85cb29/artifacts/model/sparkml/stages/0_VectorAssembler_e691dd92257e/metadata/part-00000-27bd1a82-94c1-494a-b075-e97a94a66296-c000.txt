@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.feature.VectorAssembler","timestamp":1796124661405,"sparkVersion":"4.0.1","uid":"VectorAssembler_e691dd92257e","paramMap":{"inputCols":["features"],"outputCol":"clustering_features"},"defaultParamMap":{"handleInvalid":"error","outputCol":"VectorAssembler_e691dd92257e__output"}}

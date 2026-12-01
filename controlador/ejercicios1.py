@@ -185,7 +185,6 @@ class Ejercicios1:
         for column in df.columns:   
             print(f"Hay {F.contar_valores_nulos(df, column)} valores nulos en la columna {column}")
 
-        print("Al hacer un inner join, las filas que no tienen valores de Fecha y Sector coincidentes no se añaden, por lo que no hay nulos.")
 
         F.delta_write(df, "modelo/data/lake/gold", "overwrite", "false", "true")
 

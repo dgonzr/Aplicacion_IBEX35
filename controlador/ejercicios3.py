@@ -159,9 +159,8 @@ class Ejercicios3:
         df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
         df_gold = F.añadir_columna(df_gold, "RangeOpen", (F.col("High") - F.col("Low")) / F.col("Open"))
         columnas_interes = ["Volume", "Return", "RangeOpen", "Sentimiento"]
-        k_posibles = [2, 3, 4]
 
-        df_escalado = ML.escalar_features(df_gold, feature_cols=columnas_interes, output_col="features")
+        df_escalado, cols_escaladas = ML.escalar_features(df_gold, feature_cols=columnas_interes, output_col="features")
 
         for algoritmo in ["KMeans", "GaussianMixture"]:
             exp_name = f"Ej9_{algoritmo}_Escalado"
@@ -169,7 +168,8 @@ class Ejercicios3:
             dic = {}
             res = ML.optimizar_clustering_hyperopt(
                 df=df_escalado,
-                feature_cols=["features"],
+                feature_cols=cols_escaladas,
+                metrica="davies_bouldin",
                 k_min=2,
                 k_max=4,
                 max_evals=5,
@@ -180,4 +180,4 @@ class Ejercicios3:
             )
             dic[f"Mejor k para {algoritmo}"] = f"{res['mejor_k']}"
             ML.obtener_e_imprimir_runs(exp_name)
-            return dic
+        return dic

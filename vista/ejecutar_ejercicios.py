@@ -43,6 +43,8 @@ class Practica:
         self.entrega1.Ejercicio9()
         print("Ej 10\n")
         self.entrega1.Ejercicio10()
+        print("Al hacer un inner join, las filas que no tienen valores de Fecha y Sector coincidentes " \
+        "no se añaden, por lo que no hay nulos.\n")
         print("Ej 13\n")
         self.entrega1.Ejercicio13()
         pass
@@ -98,6 +100,6 @@ class Practica:
 
         print("Ejercicio 9 práctica 3\n")
         print("Elijo las columnas RangeOpen, Return, Volume y Sentimiento que no son redundantes entre sí para hacer una agrupación" \
-        " de días volátiles frente a días tranquilos")
+        " de días volátiles frente a días tranquilos.")
         dic = self.entrega3.Ejercicio9()
         print(dic)

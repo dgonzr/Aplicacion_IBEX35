@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/PC/Documents/Tercero/Mineria_de_datos/Aplicacion_IBEX35/mlruns/225893403383463060/b63c7b1aaba94057869037b9893e514f/artifacts
+end_time: 1796124618196
+entry_point_name: ''
+experiment_id: '225893403383463060'
+lifecycle_stage: active
+run_id: b63c7b1aaba94057869037b9893e514f
+run_name: KMeans_k3
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1796124599175
+status: 3
+tags: []
+user_id: PC
