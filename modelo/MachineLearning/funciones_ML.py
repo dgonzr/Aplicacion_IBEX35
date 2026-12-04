@@ -93,7 +93,7 @@ class FuncionesML:
             }
         
 
-    def optimizar_clustering_hyperopt(self, df, feature_cols: list, metrica: str = "silhouette", k_min: int = 2, k_max: int = 6, max_evals: int = 8, seed: int = 42, medida_distancia: str = "cosine", tags_extra: dict = None, algoritmo: str = "KMeans"):
+    def optimizar_clustering_hyperopt(self, df, feature_cols: list, metrica: str = "silhouette", k_min: int = 2, k_max: int = 6, max_evals: int = 8, seed: int = 42, medida_distancia: str = "squaredEuclidean", tags_extra: dict = None, algoritmo: str = "KMeans"):
         """Busca automáticamente el mejor k con Hyperopt para KMeans o GaussianMixture y registra en MLflow."""
         # Espacio de búsqueda: enteros entre k_min y k_max
         space = {
@@ -148,7 +148,7 @@ class FuncionesML:
             return None
 
         # recupera las runs del experimento como DataFrame de pandas
-        runs_df = mlflow.search_runs(experiment_ids=[experiment.experiment_id])
+        runs_df = mlflow.search_runs(experiment_ids=[experiment.experiment_id], filter_string="status = 'FINISHED'")
 
         if runs_df.empty:
             print(f"El experimento '{nombre_experimento}' no tiene runs registradas.")
@@ -222,7 +222,7 @@ class FuncionesML:
         print("\nMejor run por experimento:")
         print("-" * 80)
         for exp in experimentos:
-            runs_df = mlflow.search_runs(experiment_ids=[exp.experiment_id])
+            runs_df = mlflow.search_runs(experiment_ids=[exp.experiment_id], filter_string="status = 'FINISHED'")
             if runs_df.empty:
                 continue
 
@@ -232,7 +232,8 @@ class FuncionesML:
                 continue
 
             col_metrica = cols_metricas[0]
-            mejor_run = runs_df.sort_values(by=col_metrica, ascending=False).iloc[0]
+            asc = (col_metrica == "metrics.davies_bouldin")
+            mejor_run = runs_df.sort_values(by=col_metrica, ascending=asc).iloc[0]
 
             cols_params = [c for c in runs_df.columns if c.startswith("params.")]
             params_run = {
@@ -277,12 +278,12 @@ class FuncionesML:
         df_scaled = scaler.fit(df_vec).transform(df_vec)
 
         # Convertimos el vector escalado de nuevo a columnas numéricas individuales
-        df_out = df_scaled.withColumn("_arr", vector_to_array("scaled_vec"))
+        df_out = df_scaled.withColumn("_arr", vector_to_array(output_col))
         cols_escaladas = [f"{c}_esc" for c in feature_cols]
         for i, col_esc in enumerate(cols_escaladas):
             df_out = df_out.withColumn(col_esc, F.col("_arr")[i])
 
-        return df_out.drop("raw_features", "scaled_vec", "_arr"), cols_escaladas
+        return df_out.drop("raw_features", output_col, "_arr"), cols_escaladas
 
 
     

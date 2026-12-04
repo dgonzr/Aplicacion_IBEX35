@@ -34,10 +34,10 @@ class Ejercicios3:
             tags_extra = {"ticker": "BBVA.MC", "ejercicio": "Ej1"}
         )
 
-        predictions = resultado["predictions"]
+        predictions = resultado["predicciones"]
         num_clusters_generados = predictions.select("prediction").distinct().count()
 
-        return predictions, resultado, num_clusters_generados, k
+        return resultado, num_clusters_generados, k
 
     def Ejercicio2(self):
         # leemos y filtramos el dataframe como en el ejercicio 1
@@ -68,7 +68,7 @@ class Ejercicios3:
         # llama a la función creada para imprimir las runs del experimento
         ML.obtener_e_imprimir_runs(
             nombre_experimento="Ej2_Hyperopt_BBVA",
-            nombre_metrica="silhouette_cosine",
+            nombre_metrica="silhouette",
             ascendente=False
         )
 
@@ -118,7 +118,6 @@ class Ejercicios3:
             k_max=6,
             max_evals=8,
             seed=42,
-            medida_distancia="cosine",
             tags_extra={"ticker": "SAN.MC", "ejercicio": "Ej5"}
         )
 
@@ -138,7 +137,7 @@ class Ejercicios3:
         df_gold = F.añadir_columna(df_gold, "RangeLow", (F.col("High") - F.col("Low")) / F.col("Low"))
         df_gold = F.añadir_columna(df_gold, "RangeOpen", (F.col("High") - F.col("Low")) / F.col("Open"))
 
-        return ML.crear_matriz_corr(self.df_gold, columnas_corr)
+        return ML.crear_matriz_corr(df_gold, columnas_corr)
 
     def Ejercicio7(self):
         df_gold = self.df_gold
@@ -155,29 +154,68 @@ class Ejercicios3:
         return correlacion
 
     def Ejercicio9(self):
+        from pyspark.sql import functions as spark_F
+
         df_gold = self.df_gold
         df_gold = F.añadir_columna(df_gold, "Return", (F.col("Close") - F.col("Open")) / F.col("Open"))
         df_gold = F.añadir_columna(df_gold, "RangeOpen", (F.col("High") - F.col("Low")) / F.col("Open"))
-        columnas_interes = ["Volume", "Return", "RangeOpen", "Sentimiento"]
+        # Logaritmo sobre Volume para evitar que los outliers de empresas grandes arruinen el clustering
+        df_gold = F.añadir_columna(df_gold, "LogVolume", spark_F.log1p(F.col("Volume")))
 
-        df_escalado, cols_escaladas = ML.escalar_features(df_gold, feature_cols=columnas_interes, output_col="features")
+        columnas_interes = ["LogVolume", "Return", "RangeOpen", "Sentimiento"]
 
+        df_escalado, cols_escaladas = ML.escalar_features(
+            df_gold,
+            feature_cols=columnas_interes,
+            output_col="features"
+        )
+
+        dic = {}
         for algoritmo in ["KMeans", "GaussianMixture"]:
             exp_name = f"Ej9_{algoritmo}_Escalado"
             ML.configurar_mlflow(exp_name)
-            dic = {}
+
             res = ML.optimizar_clustering_hyperopt(
                 df=df_escalado,
                 feature_cols=cols_escaladas,
-                metrica="davies_bouldin",
+                metrica="davies_bouldin",  # menor = mejor
                 k_min=2,
-                k_max=4,
-                max_evals=5,
-                seed=42,
-                medida_distancia="cosine",
+                k_max=5,
+                max_evals=8,
+                seed=seed,
                 tags_extra={"ejercicio": "Ej9", "escalado": "StandardScaler"},
                 algoritmo=algoritmo
             )
-            dic[f"Mejor k para {algoritmo}"] = f"{res['mejor_k']}"
-            ML.obtener_e_imprimir_runs(exp_name)
+
+            mejor_k = res["mejor_k"]
+            mejor_db = min(res["trials"].losses())
+            dic[algoritmo] = {"mejor_k": mejor_k, "davies_bouldin": round(mejor_db, 4)}
+
+            # ascendente=True porque en Davies-Bouldin menor es mejor
+            ML.obtener_e_imprimir_runs(
+                nombre_experimento=exp_name,
+                nombre_metrica="davies_bouldin",
+                ascendente=True
+            )
+
+            # Reentrenamos con el mejor k para ver el perfil real de cada clúster
+            mejor_modelo = ML.entrenar_evaluar_clustering(
+                df=df_escalado,
+                feature_cols=cols_escaladas,
+                k=mejor_k,
+                seed=seed,
+                algoritmo=algoritmo,
+                metrica="davies_bouldin",
+                tags_extra={"ejercicio": "Ej9_mejor_modelo", "escalado": "StandardScaler"}
+            )
+        
+            df_mejor_modelo = F.agrupar_y_promediar(
+                mejor_modelo["predicciones"], ["prediction"], 
+                mapeo_medias={"Return": "Return_medio", "RangeOpen" : "Volatilidad_media" , "Sentimiento": "Sentimiento_medio", "Volume" : "Volumen_medio"}
+            )
+            df_mejor_modelo = F.ordenar(df_mejor_modelo, "prediction")
+            F.mostrar(df_mejor_modelo)
+
+            F.mostrar(F.contar_por_grupo(mejor_modelo["predicciones"], "prediction"))
+            
         return dic

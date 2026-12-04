@@ -237,6 +237,10 @@ class Funciones:
         """Ordena un dataframe por la columna especificada y lo deja con n particiones."""
         return df.orderBy(columna).coalesce(n)
 
+    def ordenar(self, df, columna: str):
+        """Devuelve el dataframe ordenado por la columna pasada como argumento."""
+        return df.orderBy(columna)
+
     def filtrar_dataset(self, df, columna, valor):
         """Devuelve un dataset solo con las filas en las que cierta columna tenga cierto valor."""
         return df.filter(col(columna) == valor)
@@ -264,3 +268,7 @@ class Funciones:
         """Agrupa por las columnas indicadas y calcula la media de las columnas especificadas."""
         expresiones = [avg(col_orig).alias(col_dest) for col_orig, col_dest in mapeo_medias.items()]
         return df.groupBy(*columnas).agg(*expresiones)
+
+    def contar_por_grupo(self, df, columna: str):
+        """Devuelve un dataframe con el recuento de filas por cada valor de la columna pasada como argumento."""
+        return df.groupBy(columna).count().orderBy(columna)

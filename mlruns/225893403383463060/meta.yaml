@@ -1,9 +1,0 @@
-artifact_location: file:///C:/Users/PC/Documents/Tercero/Mineria_de_datos/Aplicacion_IBEX35/mlruns/225893403383463060
-creation_time: 1796074017048
-effective_trace_archival_retention: null
-experiment_id: '225893403383463060'
-last_update_time: 1796074017048
-lifecycle_stage: active
-name: Ej9_KMeans_Escalado
-trace_location: null
-workspace: default
