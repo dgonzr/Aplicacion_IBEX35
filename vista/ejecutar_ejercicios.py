@@ -1,12 +1,14 @@
 from controlador.ejercicios1 import Ejercicios1
 from controlador.ejercicios2 import Ejercicios2
 from controlador.ejercicios3 import Ejercicios3
+from controlador.ejercicios4 import Ejercicios4
 
 class Practica:
     def __init__(self):
         self.entrega1 = Ejercicios1()
         self.entrega2 = Ejercicios2()
         self.entrega3 = Ejercicios3()
+        self.entrega4 = Ejercicios4()
 
     def practica1(self):
         print("Ej 1a\n")
@@ -102,3 +104,20 @@ class Practica:
         dic = self.entrega3.Ejercicio9()
         print("Mejores resultados de KMeans y GaussianMixture evaluados con la métrica davies_bouldin:")
         print(dic)
+
+    def practica4(self):
+        # print("Ejercicio 1 práctica 4\n")
+        # ej1 = self.entrega4.Ejercicio1()
+        # print(f"Tipo de cambio EUR/USD : {ej1['eur_usd']:.4f}")
+        # print(f"Fecha de lectura       : {ej1['fecha']}")
+        # print(f"Hora de lectura        : {ej1['hora']}")
+        # print(f"Día de la semana (0-6) : {ej1['dia_semana']}")
+
+        # print("Ejercicio 2 práctica 4\n")
+        # ej2 = self.entrega4.Ejercicio2()
+        # print(f"Micro-lotes con datos : {ej2['lotes_con_datos']}")
+        # print(f"Mensajes recibidos    : {ej2['mensajes_recibidos']}")
+        # print(f"Lotes vacíos finales  : {ej2['lotes_vacios_finales']}")
+
+        print("Ejercicio 3 práctica 4\n")
+        
