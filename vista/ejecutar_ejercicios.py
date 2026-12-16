@@ -120,4 +120,12 @@ class Practica:
         # print(f"Lotes vacíos finales  : {ej2['lotes_vacios_finales']}")
 
         print("Ejercicio 3 práctica 4\n")
-        
+        registros, df_streaming = self.entrega4.Ejercicio3()
+        print(f"Total de registros recogidos: {registros}\n")
+
+        # print("Ejercicio 4 práctica 4\n")
+        # self.entrega4.Ejercicio4(df_streaming)
+
+        print("Ejercicio 5 práctica 4\n")
+        filas_descartadas = self.entrega4.Ejercicio5(df_streaming)
+        print(f"Número de filas descartadas: {filas_descartadas}")

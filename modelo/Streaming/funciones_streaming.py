@@ -4,6 +4,9 @@ from modelo.Base_datos.sesion_spark import spark
 from pyspark.streaming import StreamingContext
 from pyspark.sql.types import *
 from modelo.Base_datos.funciones_parquet import Funciones
+from pyspark.sql.window import Window
+from pyspark.sql.functions import *
+from delta.tables import DeltaTable
 
 F = Funciones()
 
@@ -159,3 +162,39 @@ class FuncionesStreaming:
         ssc.stop(stopSparkContext=False, stopGraceFully=True)
 
         return spark.createDataFrame(registros_consolidados, schema=esquema_salida)
+
+
+    def calcular_valores_sesion(self, df_streaming):
+        """Calcula Open, High, Low, Close y Volume de sesión por empresa y fecha a partir de los registros recogidos en el flujo."""
+        # Índice auxiliar para preservar el orden de llegada dentro de un mismo micro-lote
+        df_ordenado = df_streaming.withColumn("_orden", monotonically_increasing_id())
+
+        ventana_sesion = (
+            Window.partitionBy("ticker", "fecha")
+            .orderBy("num_lote", "hora", "_orden")
+            .rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)
+        )
+
+        df_con_extremos = (
+            df_ordenado.withColumn("_open", first("price", ignorenulls=True).over(ventana_sesion))
+            .withColumn("_close", last("price", ignorenulls=True).over(ventana_sesion))
+        )
+
+        df_sesion = (
+            df_con_extremos.groupBy("ticker", "fecha")
+            .agg(
+                first("_open").alias("Open"),
+                max("high").alias("High"),
+                min("low").alias("Low"),
+                first("_close").alias("Close"),
+                sum("volume").alias("Volume"),
+                round(avg("eur_usd"), 4).alias("EUR_USD"),
+                first("dia_semana").alias("Dia_Semana"),
+                count("*").alias("Num_Actualizaciones"),
+            )
+            .withColumnRenamed("ticker", "Ticker")
+            .withColumnRenamed("fecha", "Fecha")
+            .orderBy("Ticker", "Fecha")
+        )
+
+        return df_sesion
