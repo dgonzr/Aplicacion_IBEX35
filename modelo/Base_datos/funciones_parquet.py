@@ -105,7 +105,7 @@ class Funciones:
         """Lee y devuelve los datos en la ruta específicada con formato Delta."""
         return spark.read.format("delta").load(ruta) 
 
-    def delta_write(self, df: DataFrame, ruta:str, modo:str, mergeSchema:str, overwriteSchema:str):
+    def delta_write(self, df: DataFrame, ruta:str, modo:str, mergeSchema:str = False, overwriteSchema:str = False):
         """Escribe el dataframe Delta pasado con el modo especificado en la ruta. Si mergeSchema es true, Delta no comprobará el esquema
            de la nueva tabla y lo escribirá. Si overwriteSchema es true, cambia el esquema (tipos de datos)."""
         df.write.format("delta").mode(modo).option("mergeSchema", mergeSchema).option("overwriteSchema", overwriteSchema).save(ruta)
@@ -123,6 +123,10 @@ class Funciones:
     def eliminar_filas_duplicadas(self, df: DataFrame):
         """Devuelve el dataframe con filas duplicadas eliminadas."""
         return df.distinct()
+
+    def eliminar_filas_duplicadas_subset(self, df: DataFrame, subset: list):
+        """Devuelve el dataframe con filas duplicadas eliminadas."""
+        return df.drop_duplicates(subset)
 
     def contar_valores_nulos(self, df: DataFrame, columna:str):
         """Devuelve un dataframe con el número de valores nulos en una columna."""

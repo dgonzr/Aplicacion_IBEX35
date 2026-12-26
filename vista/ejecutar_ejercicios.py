@@ -106,25 +106,25 @@ class Practica:
         print(dic)
 
     def practica4(self):
-        # print("Ejercicio 1 práctica 4\n")
-        # ej1 = self.entrega4.Ejercicio1()
-        # print(f"Tipo de cambio EUR/USD : {ej1['eur_usd']:.4f}")
-        # print(f"Fecha de lectura       : {ej1['fecha']}")
-        # print(f"Hora de lectura        : {ej1['hora']}")
-        # print(f"Día de la semana (0-6) : {ej1['dia_semana']}")
+        print("Ejercicio 1 práctica 4\n")
+        ej1 = self.entrega4.Ejercicio1()
+        print(f"Tipo de cambio EUR/USD : {ej1['eur_usd']:.4f}")
+        print(f"Fecha de lectura       : {ej1['fecha']}")
+        print(f"Hora de lectura        : {ej1['hora']}")
+        print(f"Día de la semana (0-6) : {ej1['dia_semana']}")
 
-        # print("Ejercicio 2 práctica 4\n")
-        # ej2 = self.entrega4.Ejercicio2()
-        # print(f"Micro-lotes con datos : {ej2['lotes_con_datos']}")
-        # print(f"Mensajes recibidos    : {ej2['mensajes_recibidos']}")
-        # print(f"Lotes vacíos finales  : {ej2['lotes_vacios_finales']}")
+        print("Ejercicio 2 práctica 4\n")
+        ej2 = self.entrega4.Ejercicio2()
+        print(f"Micro-lotes con datos : {ej2['lotes_con_datos']}")
+        print(f"Mensajes recibidos    : {ej2['mensajes_recibidos']}")
+        print(f"Lotes vacíos finales  : {ej2['lotes_vacios_finales']}")
 
         print("Ejercicio 3 práctica 4\n")
         registros, df_streaming = self.entrega4.Ejercicio3()
         print(f"Total de registros recogidos: {registros}\n")
 
-        # print("Ejercicio 4 práctica 4\n")
-        # self.entrega4.Ejercicio4(df_streaming)
+        print("Ejercicio 4 práctica 4\n")
+        self.entrega4.Ejercicio4(df_streaming)
 
         print("Ejercicio 5 práctica 4\n")
         filas_descartadas = self.entrega4.Ejercicio5(df_streaming)

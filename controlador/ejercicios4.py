@@ -47,7 +47,7 @@ class Ejercicios4:
         F.mostrar(df_sesion)
 
     def Ejercicio5(self, df_streaming):
-        F.delta_write(df_streaming, "modelo/data/lake/bronze/streaming", "overwrite", "false", "false") # Escribimos los datos crudos en la capa bronze
+        F.delta_write(df_streaming, "modelo/data/lake/bronze/streaming", "overwrite") # Escribimos los datos crudos en la capa bronze
         total_filas = F.contar_filas(df_streaming)
         df_sin_nulos = F.eliminar_valores_nulos(df_streaming, ["ticker", "price", "high", "low", "volume"])
 
@@ -61,13 +61,12 @@ class Ejercicios4:
             & (F.col("price") <= F.col("high"))
         )
         df_limpio = F.filtrar_dataset_condicion(df_sin_nulos, condicion)    
-        df_limpio = F.eliminar_filas_duplicadas(df_limpio)
+        df_limpio = F.eliminar_filas_duplicadas_subset(df_limpio, ["ticker", "price", "high", "low", "volume"])
 
         total_validos = F.contar_filas(df_limpio)
         filas_descartadas = total_filas - total_validos
 
-        df_sesion_limpia = ST.calcular_valores_sesion(df_limpio)
-        F.delta_write(df_sesion_limpia, "modelo/data/lake/silver/streaming", "overwrite", "false", "false") # Escribimos el dataframe limpio en la capa silver
+        F.delta_write(df_limpio, "modelo/data/lake/silver/streaming", "overwrite", True) # Escribimos el dataframe limpio en la capa silver
 
         return filas_descartadas
         
